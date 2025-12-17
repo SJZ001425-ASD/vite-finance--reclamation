@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>mark.js 实现增减百分比变色</title>
+    <style>
+      .increase {
+        background: transparent;
+        color: #f44336;
+        font-weight: 600;
+      }
+      .decrease {
+        background: transparent;
+        color: #4caf50;
+        font-weight: 600;
+      }
+      .text {
+        background: transparent;
+        color: #eee;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="content" id="target">
+      营收增加5%，成本降低50%；用户活跃度增加12.5%，退货率降低8.2%。 增加1000.00
+    </div>
+    <div id="target-ls">
+      截止12月底按发货口径集团应收账款金额100亿元，其中电站20亿元，同比下降5%，光储国内10亿元，
+      同比下降2%，光储海外20亿元，同比增长50%；
+      逾期金额5亿元，占比5%，其中1年以内30亿元，1年以上50亿元；
+      随着公司海外业务的高速发展，在目前疫情背景下各国政治经济外交出现各种不确定性，风险管理成为当前重要事项，
+      针对应收风险需提升风险管理覆盖面，同时需要重新审视内部流程合理性，完善和改进，事前预防、事中管理、事后复盘确保业务稳健发展。
+    </div>
+
+    <!-- 引入mark.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js"></script>
+    <script>
+      // 初始化mark.js
+      const markInstance = new Mark(document.getElementById("target"));
+
+      // 1. 匹配“增加+百分比”并添加样式
+      markInstance.markRegExp(/(增加|增长|上涨|上升)\s*(\d+(\.\d+)?%?)/g, {
+        className: "increase",
+        each: (element) => {
+          // 替换mark标签默认背景（保持透明）
+          element.style.background = "transparent";
+        },
+      });
+
+      // 2. 匹配“降低+百分比”并添加样式
+      markInstance.markRegExp(/(减少|降低|下降)\s*(\d+(\.\d+)?%?)/g, {
+        className: "decrease",
+      });
+
+      const increase = /(增加|增长|上涨|上升)\s*(\d+(\.\d+)?)%?/g; // /(增加|上涨)\s*(\d+(\.\d+)?)%?/g
+      const decrease = /(减少|降低|下降)\s*(\d+(\.\d+)?)%?/g;
+      const texts = /^\d+$/;
+
+      var text = document.getElementById("target-ls").textContent;
+      var result = [];
+      // 遍历所有匹配项
+      while (
+        (match = increase.exec(document.getElementById("target").innerText)) !==
+        null
+      ) {
+        result.push({
+          fullMatch: match[0], // 完整匹配内容
+          keyword: match[1], // 关键词（增加/上涨）
+          number: match[2], // 纯数字（不含%）
+          hasPercent: match[0].includes("%"), // 是否带百分号
+        });
+      }
+      // 替换函数参数：match=完整匹配，p1=关键词，p2=数字，p3=小数部分
+      document.getElementById("target-ls").innerHTML = document
+        .getElementById("target-ls")
+        .outerHTML.replace(
+          increase,
+          (
+            fullMatch,
+            keyword,
+            number,
+            flotNumber,
+            index,
+            originalStr,
+            hasPercent = fullMatch.includes("%")
+          ) => {
+            return `<span class="increase">${keyword}${Number(number).toFixed(
+              2
+            )}${hasPercent ? "%" : ""}</span>`;
+          }
+        )
+        .replace(
+          decrease,
+          (
+            fullMatch,
+            keyword,
+            number,
+            flotNumber,
+            index,
+            originalStr,
+            hasPercent = fullMatch.includes("%")
+          ) => {
+            return `<span class="decrease">${keyword}${Number(number).toFixed(
+              2
+            )}${hasPercent ? "%" : ""}</span>`;
+          }
+        )
+        .replace(texts, (match) => `<span class="text">${match}</span>`);
+      //   document.getElementById("target-ls").innerHTML = document
+      //     .getElementById("target-ls")
+      //     .outerHTML.replace(decrease, (match, p1, p2) => {
+      //       return `<span class="decrease">${match}</span>`;
+      //     });
+      console.log(text, result);
+      /* 输出结果类似：
+        [
+            { fullMatch: '上涨8.5%', keyword: '上涨', number: '8.5', hasPercent: true },
+            { fullMatch: '增加12', keyword: '增加', number: '12', hasPercent: false },
+            { fullMatch: '上涨 9.9', keyword: '上涨', number: '9.9', hasPercent: false },
+            { fullMatch: '增加15.6%', keyword: '增加', number: '15.6', hasPercent: true }
+        ]
+      */
+    </script>
+  </body>
+</html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>小米手机充电动画</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css"
+      rel="stylesheet"
+    />
+
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              xiaomi: {
+                red: "#ff6700",
+                dark: "#333333",
+                light: "#f5f5f5",
+                gray: "#999999",
+              },
+            },
+            fontFamily: {
+              sans: ["Inter", "system-ui", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+
+    <style type="text/tailwindcss">
+      @layer utilities {
+        .content-auto {
+          content-visibility: auto;
+        }
+        .battery-shape {
+          clip-path: polygon(
+            5% 0,
+            95% 0,
+            95% 80%,
+            100% 80%,
+            100% 100%,
+            0 100%,
+            0 80%,
+            5% 80%
+          );
+        }
+        .charge-pulse {
+          animation: pulse 2s infinite;
+        }
+        .charge-flow {
+          animation: flow 3s linear infinite;
+        }
+        @keyframes pulse {
+          0%,
+          100% {
+            opacity: 1;
+          }
+          50% {
+            opacity: 0.6;
+          }
+        }
+        @keyframes flow {
+          0% {
+            height: 0%;
+          }
+          100% {
+            height: 100%;
+          }
+        }
+        .battery-level {
+          transition: height 1s ease-in-out;
+        }
+      }
+    </style>
+  </head>
+  <body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <!-- 手机容器 -->
+    <div
+      class="
+        relative
+        w-[280px]
+        h-[560px]
+        bg-xiaomi-dark
+        rounded-[36px]
+        border-8 border-gray-800
+        shadow-2xl
+        overflow-hidden
+      "
+    >
+      <!-- 屏幕内容 -->
+      <div class="absolute inset-0 bg-black p-[6px]">
+        <!-- 充电界面 -->
+        <div
+          class="
+            w-full
+            h-full
+            bg-gradient-to-b
+            from-gray-900
+            to-gray-800
+            rounded-[30px]
+            flex flex-col
+            items-center
+            justify-center
+            p-6
+          "
+        >
+          <!-- 小米Logo -->
+          <div class="mb-12 opacity-80">
+            <span class="text-xiaomi-red text-3xl font-bold tracking-wider"
+              >MI</span
+            >
+          </div>
+
+          <!-- 电池充电图标 -->
+          <div
+            class="
+              relative
+              w-32
+              h-48
+              mb-8
+              battery-shape
+              border-4 border-xiaomi-red
+            "
+          >
+            <!-- 电池顶部的小凸起 -->
+            <div
+              class="
+                absolute
+                -right-3
+                top-1/2
+                transform
+                -translate-y-1/2
+                w-3
+                h-8
+                bg-xiaomi-red
+                rounded-r-md
+              "
+            ></div>
+
+            <!-- 电池电量填充 -->
+            <div
+              id="batteryFill"
+              class="
+                absolute
+                bottom-0
+                left-0
+                right-0
+                bg-xiaomi-red/80
+                battery-level
+                h-0
+              "
+            ></div>
+
+            <!-- 充电电流动画 -->
+            <div
+              class="
+                absolute
+                top-0
+                left-0
+                right-0
+                h-full
+                flex
+                items-start
+                justify-center
+                pointer-events-none
+              "
+            >
+              <div
+                class="w-4 h-12 bg-xiaomi-red/40 rounded-full charge-flow"
+              ></div>
+            </div>
+          </div>
+
+          <!-- 充电状态文字 -->
+          <div class="text-center">
+            <p
+              id="batteryPercentage"
+              class="text-white text-3xl font-bold mb-2"
+            >
+              0%
+            </p>
+            <p
+              class="
+                text-xiaomi-red text-sm
+                flex
+                items-center
+                justify-center
+                charge-pulse
+              "
+            >
+              <i class="fa fa-bolt mr-2"></i>正在快速充电
+            </p>
+          </div>
+
+          <!-- 预计充满时间 -->
+          <div class="mt-12 text-xiaomi-gray text-sm">
+            预计还需
+            <span id="timeRemaining" class="text-white">2小时30分钟</span> 充满
+          </div>
+        </div>
+      </div>
+
+      <!-- 手机顶部听筒 -->
+      <div
+        class="
+          absolute
+          top-4
+          left-1/2
+          transform
+          -translate-x-1/2
+          w-24
+          h-3
+          bg-gray-800
+          rounded-full
+        "
+      ></div>
+    </div>
+
+    <script>
+      // 模拟充电过程
+      const batteryFill = document.getElementById("batteryFill");
+      const batteryPercentage = document.getElementById("batteryPercentage");
+      const timeRemaining = document.getElementById("timeRemaining");
+
+      let currentLevel = 0;
+      const maxLevel = 100;
+      const chargeSpeed = 1; // 每多少毫秒增加1%
+      const totalTime = 90000; // 总充电时间(毫秒)
+
+      // 更新电池状态
+      function updateBatteryStatus() {
+        if (currentLevel < maxLevel) {
+          currentLevel++;
+          batteryFill.style.height = `${currentLevel}%`;
+          batteryPercentage.textContent = `${currentLevel}%`;
+
+          // 计算剩余时间
+          const remainingTimeMs = totalTime * (1 - currentLevel / maxLevel);
+          const remainingMinutes = Math.round(remainingTimeMs / 60000);
+          timeRemaining.textContent = `${Math.floor(
+            remainingMinutes / 60
+          )}小时${remainingMinutes % 60}分钟`;
+
+          setTimeout(updateBatteryStatus, totalTime / maxLevel);
+        } else {
+          // 充电完成
+          document.querySelector("p.text-xiaomi-red").innerHTML =
+            '<i class="fa fa-check mr-2"></i>充电完成';
+        }
+      }
+
+      // 开始充电动画
+      setTimeout(updateBatteryStatus, 1000);
+    </script>
+  </body>
+</html>
